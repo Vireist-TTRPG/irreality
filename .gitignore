@@ -1,0 +1,20 @@
+# генераты сборки
+build/
+dist/
+site/
+site-src/
+mkdocs.yml
+
+# локальные инструменты
+scripts/weasyprint/
+.idea/
+.vscode/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# временные файлы сборки
+rules/_*_tmp.html

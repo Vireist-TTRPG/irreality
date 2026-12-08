@@ -1,0 +1,74 @@
+name: site
+
+on:
+  push:
+    tags:
+      - 'irreality-rulebook-*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: site-versions
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - run: pip install zensical git+https://github.com/squidfunk/mike.git
+
+      - name: Git-пользователь для коммитов mike
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Подтянуть существующие версии
+        run: git fetch origin gh-pages --depth=1 || true
+
+      - run: python scripts/build_site.py
+
+      - name: Версия из текста правил
+        id: ver
+        run: |
+          V=$(python - <<'PY'
+          import re, sys
+          from pathlib import Path
+          cores = [p for p in sorted(Path('rules').glob('*.md'))
+                   if re.search(r'^type:\s*core\s*$', p.read_text(encoding='utf-8'), re.M)]
+          if not cores:
+              sys.exit('В rules/ нет файла с type: core')
+          m = re.search(r'Ядро (\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)', cores[0].read_text(encoding='utf-8'))
+          if not m:
+              sys.exit('В файле ядра нет строки «Ядро x.y.z»')
+          print(m.group(1))
+          PY
+          )
+          echo "v=$V" >> "$GITHUB_OUTPUT"
+          echo "Версия: $V"
+
+      - name: Публикация версии
+        run: |
+          V="${{ steps.ver.outputs.v }}"
+          PRE=""
+          case "$V" in *-*) PRE=1 ;; esac
+          case "${GITHUB_REF_NAME}" in *-rc*|*-beta*) PRE=1 ;; esac
+
+          if [ -n "$PRE" ]; then
+            mike deploy --push --update-aliases --title "$V · бета" "$V" beta
+            if ! mike list 2>/dev/null | grep -q "latest"; then
+              mike set-default --push beta
+            fi
+          else
+            mike deploy --push --update-aliases "$V" latest
+            mike set-default --push latest
+          fi
