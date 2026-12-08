@@ -10,14 +10,18 @@
     }
 </style>
 {% endif %}
-{% endblock %}
-{% block outdated %}
-Вы смотрите версию {{ page.meta.title if false else "" }}не последней редакции.
-<a href="{{ '../' ~ base_url }}"><strong>Перейти к актуальной.</strong></a>
+{% if page.meta and page.meta.beta %}
+<style>[data-md-component="outdated"] { display: none !important; }</style>
+{% endif %}
 {% endblock %}
 
 {% block announce %}
 {% if page.meta and page.meta.beta %}
 Предварительная версия правил. Содержание может измениться.
 {% endif %}
+{% endblock %}
+
+{% block outdated %}
+Это не последняя редакция правил.
+<a href="{{ '../' ~ base_url }}"><strong>Открыть актуальную версию.</strong></a>
 {% endblock %}

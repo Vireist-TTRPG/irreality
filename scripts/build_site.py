@@ -206,10 +206,15 @@ def main():
 
     core_books = [b for b in books if b["type"] != "module"]
     mods = [b for b in books if b["type"] == "module"]
+    core_sub = next((b["subtitle"] for b in books if b["type"] != "module"), "")
+    head = fm({"beta": True}) if re.search(r"\d+\.\d+\.\d+-", core_sub) else ""
+    mv = re.search(r"\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?", core_sub)
+    downloads = (f"{REPO_URL}/releases/tag/irreality-rulebook-{mv.group()}"
+                 if mv else REPO_URL + "/releases")
 
     # Главная: кнопки + «Ядро за одну страницу» из самой книги
     home = "# Irreality\n\nНастольная ролевая система о людях под давлением.\n\n"
-    home += (f"[Скачать PDF и DOCX]({REPO_URL}/releases/latest)"
+    home += (f"[Скачать PDF и DOCX]({downloads})"
              "{ .md-button .md-button--primary } "
              f"[Исходники на GitHub]({REPO_URL})" "{ .md-button }\n\n")
     quick = None
@@ -219,7 +224,7 @@ def main():
                 quick = (ct, cc)
     if quick:
         home += "## " + quick[0] + "\n\n" + convert_notes(quick[1]) + "\n"
-    (OUT / "index.md").write_text(home, encoding="utf-8")
+    (OUT / "index.md").write_text(head + home, encoding="utf-8")
 
     (OUT / "modules").mkdir()
     mi = "# Модули\n\n"
@@ -228,7 +233,7 @@ def main():
             mi += f'- [{b["title"]}](../{b["stem"]}/index.md) — {b["subtitle"] or ""}\n'
     else:
         mi += "Модули сеттингов появятся здесь. Первый — «Изотопный Ярус».\n"
-    (OUT / "modules" / "index.md").write_text(mi, encoding="utf-8")
+    (OUT / "modules" / "index.md").write_text(head + mi, encoding="utf-8")
 
     nav = [{"Главная": "index.md"}]
     for b in core_books:
@@ -240,7 +245,7 @@ def main():
         nav.append({"Модули": sec})
     else:
         nav.append({"Модули": "modules/index.md"})
-    nav.append({"Скачать": REPO_URL + "/releases/latest"})
+    nav.append({"Скачать": downloads})
 
     write_css_and_fonts()
     cfg = dict(
